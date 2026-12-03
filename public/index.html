@@ -26,7 +26,6 @@
     .screen { display: none; flex-direction: column; align-items: center; justify-content: center; width: 900px; }
     .screen.active { display: flex; }
 
-    /* 시작 화면 (첨부 이미지 배경) */
     #screen-title {
       width: 100vw;
       height: 100vh;
@@ -44,7 +43,7 @@
       color: #fff;
       border: 4px solid #fff;
       cursor: pointer;
-      margin: 8px;
+      margin: 7px;
       box-shadow: 0 4px 0 #000;
     }
     .btn:hover { background: #fee440; color: #090814; border-color: #fee440; }
@@ -55,8 +54,18 @@
       font-size: 68px;
       color: #fee440;
       text-shadow: 5px 5px #ff2a85, -3px -3px #00f5d4, 0 0 25px rgba(0,0,0,0.9);
-      margin-bottom: 36px;
+      margin-bottom: 24px;
       text-align: center;
+    }
+
+    .profile-banner {
+      background: rgba(20, 18, 41, 0.88);
+      border: 3px solid #00f5d4;
+      padding: 10px 22px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 4px 0 #000;
     }
 
     /* 온라인 로비 */
@@ -128,15 +137,15 @@
       box-sizing: border-box;
     }
 
-    /* 스킨 팔레트 & 모드 선택 버튼 */
+    /* 스킨 팔레트 & 탭 버튼 */
     .skin-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
       gap: 10px;
-      margin: 10px 0 18px;
+      margin: 8px 0 16px;
     }
     .skin-swatch {
-      height: 36px;
+      height: 34px;
       border: 3px solid #555;
       cursor: pointer;
     }
@@ -180,7 +189,7 @@
       background: #090814;
     }
 
-    /* 상단 체력바 (1:1, 1:1:1, 2:2 공용) */
+    /* 상단 체력바 */
     #top-bar {
       width: 900px;
       display: flex;
@@ -256,9 +265,11 @@
   <!-- 1. 시작 화면 -->
   <div id="screen-title" class="screen active">
     <div class="game-title">RETRO ARENA</div>
-    <div style="font-size:15px; color:#00f5d4; margin-bottom:24px; text-shadow:2px 2px #000;" id="title-profile-badge"></div>
-    <button class="btn btn-primary" style="width:250px;" onclick="openLobby()">▶ 플레이</button>
-    <button class="btn" style="width:250px;" onclick="openSettings()">⚙ 설정 (닉네임·스킨)</button>
+    <div class="profile-banner" id="title-profile-badge"></div>
+    <button class="btn btn-primary" style="width:270px;" onclick="openLobby()">▶ 플레이</button>
+    <button class="btn" style="width:270px;" onclick="openSettings()">⚙ 설정 (닉네임·스킨)</button>
+    <button id="btn-auth-open" class="btn" style="width:270px;" onclick="openAuthModal()">🔑 로그인 / 회원가입</button>
+    <button id="btn-logout" class="btn" style="width:270px; display:none; border-color:#ff2a85; color:#ff2a85;" onclick="logoutUser()">🚪 로그아웃</button>
   </div>
 
   <!-- 2. 온라인 로비 화면 -->
@@ -299,7 +310,35 @@
     </div>
   </div>
 
-  <!-- 설정 모달 (닉네임 & 스킨) -->
+  <!-- 로그인 / 회원가입 모달 -->
+  <div id="modal-auth" class="modal">
+    <div class="modal-box">
+      <div class="mode-select-group" style="margin-top:0;">
+        <button type="button" id="tab-login" class="mode-opt selected" onclick="switchAuthTab('login')">로그인</button>
+        <button type="button" id="tab-signup" class="mode-opt" onclick="switchAuthTab('signup')">회원가입</button>
+      </div>
+
+      <div style="text-align:left;">아이디</div>
+      <input type="text" id="auth-id" placeholder="아이디 입력 (3자 이상)" maxlength="16">
+
+      <div style="text-align:left;">비밀번호</div>
+      <input type="password" id="auth-pw" placeholder="비밀번호 입력 (4자 이상)" maxlength="24">
+
+      <div id="signup-extra" style="display:none;">
+        <div style="text-align:left;">닉네임 (최대 10자)</div>
+        <input type="text" id="auth-nick" placeholder="게임 내 표시될 이름" maxlength="10">
+        <div style="text-align:left;">초기 스킨 색상</div>
+        <div id="auth-skin-grid" class="skin-grid"></div>
+      </div>
+
+      <div id="auth-status" style="color:#fee440; font-size:14px; min-height:20px; margin-bottom:8px;"></div>
+
+      <button type="button" id="btn-auth-submit" class="btn btn-primary" onclick="submitAuth()">로그인</button>
+      <button type="button" class="btn" onclick="closeModal('modal-auth')">닫기</button>
+    </div>
+  </div>
+
+  <!-- 설정 모달 (닉네임 & 스킨 수정 및 서버 저장) -->
   <div id="modal-settings" class="modal">
     <div class="modal-box">
       <h2 style="color:#fee440; margin-top:0;">⚙ 플레이어 설정</h2>
@@ -314,11 +353,12 @@
           <input type="checkbox" id="opt-grid" checked style="margin-right:8px;"> 배경 레트로 그리드 표시
         </label>
       </div>
-      <button class="btn btn-primary" onclick="saveSettings()">저장 후 닫기</button>
+      <div id="settings-status" style="color:#00f5d4; font-size:14px; min-height:20px; margin-top:8px;"></div>
+      <button id="btn-save-settings" class="btn btn-primary" onclick="saveSettings()">저장 후 닫기</button>
     </div>
   </div>
 
-  <!-- 방 만들기 모달 (1:1, 1:1:1, 2:2 모드 선택) -->
+  <!-- 방 만들기 모달 -->
   <div id="modal-create" class="modal">
     <div class="modal-box">
       <h2 style="color:#00f5d4; margin-top:0;">방 만들기</h2>
@@ -351,7 +391,7 @@
   <div id="modal-win" class="modal">
     <div class="modal-box">
       <h2 id="win-text" style="color:#fee440; font-size:32px;">PLAYER 1 WINS!</h2>
-      <p style="color:#aaa; margin-bottom:20px;">3판 2선승 매치 종료</p>
+      <p id="win-record-text" style="color:#00f5d4; font-size:16px; margin-bottom:20px;">3판 2선승 매치 종료</p>
       <button class="btn btn-primary" onclick="socket.emit('restart')">REMATCH (맵 투표부터)</button>
       <button class="btn" onclick="leaveRoom()">로비로 나가기</button>
     </div>
@@ -359,6 +399,8 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzUHi292JEAmjn4SQXTJb4yHPB23UlXpeVuB0Pf2h4blv347n0kfFVnRTyY1j68_qwr/exec';
+
     const socket = io();
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
@@ -382,15 +424,20 @@
       { name: '코랄', hex: '#ff6e6e' }
     ];
 
+    let currentUser = JSON.parse(localStorage.getItem('retro_user') || 'null');
     let profile = {
-      nickname: localStorage.getItem('retro_nick') || '',
-      color: localStorage.getItem('retro_color') || '#00f5d4'
+      nickname: currentUser?.nickname || localStorage.getItem('retro_nick') || '',
+      color: currentUser?.color || localStorage.getItem('retro_color') || '#00f5d4'
     };
+
+    let authMode = 'login';
+    let signupSkinColor = '#00f5d4';
     let selectedCreateMode = '1v1';
     let myPlayer = null;
     let pendingRoomId = null;
     let availableMaps = [];
     let currentRoomInfo = null;
+    let isMatchRecorded = false;
 
     const POWER_NAMES = {
       fireball: '🔥파이어볼',
@@ -407,15 +454,141 @@
       stealth: 15000
     };
 
+    function isGasConfigured() {
+      return GAS_URL && GAS_URL.startsWith('https://script.google.com/');
+    }
+
+    async function callGas(payload) {
+      if (!isGasConfigured()) {
+        return { success: false, message: 'GAS_URL 설정을 확인해 주세요.' };
+      }
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
     function updateProfileBadge() {
-      const name = profile.nickname || '랜덤 플레이어';
-      document.getElementById('title-profile-badge').innerHTML =
-        `현재 설정: <span style="display:inline-block;width:12px;height:12px;background:${profile.color};border:2px solid #fff;vertical-align:middle;"></span> ${name}`;
+      const badge = document.getElementById('title-profile-badge');
+      const btnAuth = document.getElementById('btn-auth-open');
+      const btnLogout = document.getElementById('btn-logout');
+
+      if (currentUser) {
+        const total = currentUser.wins + currentUser.losses;
+        const rate = total > 0 ? Math.round((currentUser.wins / total) * 100) : 0;
+        badge.innerHTML = `
+          <span style="display:inline-block;width:13px;height:13px;background:${currentUser.color};border:2px solid #fff;vertical-align:middle;margin-right:6px;"></span>
+          <strong style="color:#fee440;">${currentUser.nickname}</strong> (${currentUser.id})
+          <span style="color:#00f5d4; margin-left:10px;">전적: ${currentUser.wins}승 ${currentUser.losses}패 (${rate}%)</span>
+        `;
+        btnAuth.style.display = 'none';
+        btnLogout.style.display = 'inline-block';
+      } else {
+        const name = profile.nickname || '게스트 플레이어';
+        badge.innerHTML = `
+          <span style="display:inline-block;width:13px;height:13px;background:${profile.color};border:2px solid #fff;vertical-align:middle;margin-right:6px;"></span>
+          ${name} <span style="color:#aaa; margin-left:8px;">(비로그인 · 전적 미저장)</span>
+        `;
+        btnAuth.style.display = 'inline-block';
+        btnLogout.style.display = 'none';
+      }
     }
     updateProfileBadge();
 
+    function openAuthModal() {
+      switchAuthTab('login');
+      document.getElementById('auth-status').innerText = '';
+      openModal('modal-auth');
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tab-login').classList.toggle('selected', mode === 'login');
+      document.getElementById('tab-signup').classList.toggle('selected', mode === 'signup');
+      document.getElementById('signup-extra').style.display = mode === 'signup' ? 'block' : 'none';
+      document.getElementById('btn-auth-submit').innerText = mode === 'login' ? '로그인' : '회원가입 완료';
+      document.getElementById('auth-status').innerText = '';
+
+      if (mode === 'signup') {
+        const grid = document.getElementById('auth-skin-grid');
+        grid.innerHTML = SKIN_COLORS.map(c => `
+          <div class="skin-swatch ${signupSkinColor === c.hex ? 'selected' : ''}"
+               title="${c.name}"
+               style="background:${c.hex};"
+               onclick="selectSignupSkin('${c.hex}', this)"></div>
+        `).join('');
+      }
+    }
+
+    function selectSignupSkin(hex, el) {
+      signupSkinColor = hex;
+      document.querySelectorAll('#auth-skin-grid .skin-swatch').forEach(s => s.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    async function submitAuth() {
+      const id = document.getElementById('auth-id').value.trim();
+      const password = document.getElementById('auth-pw').value;
+      const statusEl = document.getElementById('auth-status');
+      const submitBtn = document.getElementById('btn-auth-submit');
+
+      if (!id || !password) {
+        statusEl.innerText = '아이디와 비밀번호를 입력해 주세요.';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      statusEl.innerText = '서버와 통신 중...';
+
+      try {
+        let res;
+        if (authMode === 'signup') {
+          const nickname = document.getElementById('auth-nick').value.trim() || id;
+          res = await callGas({
+            action: 'signup',
+            id,
+            password,
+            nickname,
+            color: signupSkinColor
+          });
+        } else {
+          res = await callGas({
+            action: 'login',
+            id,
+            password
+          });
+        }
+
+        if (res.success) {
+          currentUser = res.user;
+          profile.nickname = currentUser.nickname;
+          profile.color = currentUser.color;
+          localStorage.setItem('retro_user', JSON.stringify(currentUser));
+          localStorage.setItem('retro_nick', profile.nickname);
+          localStorage.setItem('retro_color', profile.color);
+          updateProfileBadge();
+          closeModal('modal-auth');
+        } else {
+          statusEl.innerText = res.message;
+        }
+      } catch (err) {
+        statusEl.innerText = '연결 오류: ' + err.message;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      localStorage.removeItem('retro_user');
+      updateProfileBadge();
+    }
+
     function openSettings() {
       document.getElementById('input-nickname').value = profile.nickname;
+      document.getElementById('settings-status').innerText = '';
       const grid = document.getElementById('skin-grid');
       grid.innerHTML = SKIN_COLORS.map(c => `
         <div class="skin-swatch ${profile.color === c.hex ? 'selected' : ''}"
@@ -428,16 +601,69 @@
 
     function selectSkin(hex, el) {
       profile.color = hex;
-      document.querySelectorAll('.skin-swatch').forEach(s => s.classList.remove('selected'));
+      document.querySelectorAll('#skin-grid .skin-swatch').forEach(s => s.classList.remove('selected'));
       el.classList.add('selected');
     }
 
-    function saveSettings() {
-      profile.nickname = document.getElementById('input-nickname').value.trim().slice(0, 10);
+    async function saveSettings() {
+      const newNick = document.getElementById('input-nickname').value.trim().slice(0, 10);
+      const statusEl = document.getElementById('settings-status');
+      const saveBtn = document.getElementById('btn-save-settings');
+
+      profile.nickname = newNick;
       localStorage.setItem('retro_nick', profile.nickname);
       localStorage.setItem('retro_color', profile.color);
+
+      if (currentUser) {
+        saveBtn.disabled = true;
+        statusEl.innerText = '계정 정보 저장 중...';
+        try {
+          const res = await callGas({
+            action: 'updateProfile',
+            id: currentUser.id,
+            nickname: profile.nickname || currentUser.id,
+            color: profile.color
+          });
+          if (res.success) {
+            currentUser = res.user;
+            profile.nickname = currentUser.nickname;
+            profile.color = currentUser.color;
+            localStorage.setItem('retro_user', JSON.stringify(currentUser));
+          } else {
+            alert(res.message);
+          }
+        } catch (err) {
+          alert('프로필 저장 중 오류: ' + err.message);
+        } finally {
+          saveBtn.disabled = false;
+        }
+      }
+
       updateProfileBadge();
       closeModal('modal-settings');
+    }
+
+    async function saveMatchResultToSheet(didWin) {
+      if (!currentUser || !isGasConfigured()) return;
+      const recordEl = document.getElementById('win-record-text');
+      recordEl.innerText = '전적 기록 저장 중...';
+
+      try {
+        const res = await callGas({
+          action: 'recordMatch',
+          id: currentUser.id,
+          result: didWin ? 'win' : 'loss'
+        });
+        if (res.success) {
+          currentUser.wins = res.wins;
+          currentUser.losses = res.losses;
+          localStorage.setItem('retro_user', JSON.stringify(currentUser));
+          updateProfileBadge();
+          recordEl.innerText = `${didWin ? '+1승!' : '+1패'} 누적 전적: ${currentUser.wins}승 ${currentUser.losses}패`;
+        }
+      } catch (err) {
+        recordEl.innerText = '전적 저장 실패 (네트워크 확인)';
+      }
     }
 
     function selectCreateMode(mode) {
@@ -550,7 +776,6 @@
       }
     });
 
-    // 맵 미리보기 미니 캔버스 그리기
     function renderMapPreviews(maps) {
       maps.forEach(m => {
         const c = document.getElementById(`map-canvas-${m.id}`);
@@ -562,19 +787,16 @@
         mctx.fillStyle = m.bg || '#131126';
         mctx.fillRect(0, 0, c.width, c.height);
 
-        // 바닥
         mctx.fillStyle = '#3a2d6b';
         mctx.fillRect(0, 440 * sy, c.width, 60 * sy);
         mctx.fillStyle = '#9b5de5';
         mctx.fillRect(0, 440 * sy, c.width, 3);
 
-        // 발판
         mctx.fillStyle = '#00bbf9';
         for (const p of m.platforms) {
           mctx.fillRect(p.x * sx, p.y * sy, p.w * sx, Math.max(3, p.h * sy));
         }
 
-        // 엄폐물
         mctx.fillStyle = '#8b78b8';
         for (const b of m.blocks) {
           mctx.fillRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy);
@@ -582,7 +804,7 @@
       });
     }
 
-    socket.on('phaseUpdate', ({ state, countdown, selectedMap, maps, mode }) => {
+    socket.on('phaseUpdate', ({ state, countdown, selectedMap, maps }) => {
       if (maps) availableMaps = maps;
       closeModal('modal-win');
       document.getElementById('btn-switch-team').style.display = 'none';
@@ -593,6 +815,7 @@
         document.getElementById('prep-title').innerText = '매칭 완료! 곧 맵 투표로 이동합니다';
         document.getElementById('prep-content').innerHTML = `<div class="countdown-num">${countdown}</div>`;
       } else if (state === 'map_vote') {
+        isMatchRecorded = false;
         showScreen('screen-prep');
         document.getElementById('btn-leave-room').style.display = 'none';
         document.getElementById('prep-title').innerText = '🗺️ 맵을 투표하세요 (득표 확률로 선정!)';
@@ -642,10 +865,12 @@
           </div>
         `;
       } else if (state === 'start_countdown') {
+        isMatchRecorded = false;
         showScreen('screen-prep');
         document.getElementById('prep-title').innerText = `맵: [${selectedMap.name}] — 3판 2선승 대전 시작까지`;
         document.getElementById('prep-content').innerHTML = `<div class="countdown-num">${countdown}</div>`;
       } else if (state === 'playing') {
+        isMatchRecorded = false;
         showScreen('screen-game');
       }
     });
@@ -671,14 +896,12 @@
       socket.emit('selectPower', type);
     }
 
-    // 키보드 & 마우스 입력
     window.addEventListener('keydown', (e) => {
       if (!document.getElementById('screen-game').classList.contains('active')) return;
       if (e.repeat) return;
 
       const key = e.key.toLowerCase();
 
-      // 속박 1단계('struggle')일 때는 오직 스페이스바 연타만 속박 해제 카운트로 전송!
       if (myPlayer && myPlayer.bindState === 'struggle') {
         if (e.code === 'Space') {
           e.preventDefault();
@@ -721,7 +944,6 @@
       if (e.button === 0) socket.emit('useWeapon');
     });
 
-    // 정교한 무기 그리기
     function drawDetailedWeapon(ctx, p, now) {
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -778,11 +1000,9 @@
       ctx.restore();
     }
 
-    // 픽셀 자물쇠 아이콘 그리기
     function drawPadlock(ctx, x, y, locked) {
       ctx.save();
       ctx.translate(x, y);
-      // 고리
       ctx.strokeStyle = locked ? '#ff2a85' : '#fee440';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -792,7 +1012,6 @@
         ctx.arc(-2, -9, 6, Math.PI, 0.2);
       }
       ctx.stroke();
-      // 몸통
       ctx.fillStyle = locked ? '#ff2a85' : '#fee440';
       ctx.fillRect(-8, -5, 16, 13);
       ctx.fillStyle = '#090814';
@@ -800,7 +1019,6 @@
       ctx.restore();
     }
 
-    // 상단 체력바 업데이트 (1:1 / 1:1:1 / 2:2 자동 대응)
     function updateTopHud(mode, setNumber, teamScores, players, mapName) {
       const topBar = document.getElementById('top-bar');
       const totalBarMax = 150;
@@ -861,7 +1079,6 @@
           </div>
         `;
       } else {
-        // 1:1 기본
         const p1 = list[0];
         const p2 = list[1];
         topBar.innerHTML = `
@@ -910,13 +1127,11 @@
         }
       }
 
-      // 바닥
       ctx.fillStyle = '#3a2d6b';
       ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
       ctx.fillStyle = '#9b5de5';
       ctx.fillRect(0, GROUND_Y, canvas.width, 6);
 
-      // 공중 발판
       for (const plat of map.platforms) {
         ctx.fillStyle = '#2b2640';
         ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
@@ -927,7 +1142,6 @@
         ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
       }
 
-      // 엄폐물
       for (const b of map.blocks) {
         ctx.fillStyle = '#5c4d7d';
         ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -936,7 +1150,6 @@
         ctx.strokeRect(b.x, b.y, b.w, b.h);
       }
 
-      // 이펙트 (투명화 중이어도 초능력 효과는 보임)
       for (const e of effects) {
         const progress = Math.min(1, (now - e.createdAt) / e.duration);
         if (e.type === 'blink_flame') {
@@ -998,7 +1211,6 @@
         }
       }
 
-      // 칼 휘두르는 모션 (투명화 상태에서도 보임)
       for (const s of slashes) {
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 6;
@@ -1007,7 +1219,6 @@
         ctx.stroke();
       }
 
-      // 총알 & 파이어볼 (투명화 상태에서도 보임)
       for (const b of projectiles) {
         ctx.fillStyle = b.color;
         ctx.fillRect(b.x - b.size / 2, b.y - b.size / 2, b.size, b.size);
@@ -1016,7 +1227,6 @@
         ctx.strokeRect(b.x - b.size / 2, b.y - b.size / 2, b.size, b.size);
       }
 
-      // 플레이어 렌더링
       for (const id in players) {
         const p = players[id];
         if (p.dead) continue;
@@ -1024,59 +1234,45 @@
         const isStealthed = p.stealthEndTime > now;
         const isAlly = myPlayer && (p.id === myPlayer.id || (mode === '2v2' && p.team === myPlayer.team));
 
-        // 적 화면에서 투명화 상태면 캐릭터, 닉네임, 무기 모두 완전히 숨김!
-        if (isStealthed && !isAlly) {
-          continue;
-        }
+        if (isStealthed && !isAlly) continue;
 
         ctx.save();
-        if (isStealthed && isAlly) {
-          ctx.globalAlpha = 0.35; // 내 화면에서는 반투명하게 표시
-        }
+        if (isStealthed && isAlly) ctx.globalAlpha = 0.35;
 
-        // 보호막 테두리
         if (p.shieldHp > 0) {
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 4;
           ctx.strokeRect(p.x - HALF - 7, p.y - HALF - 7, (HALF + 7) * 2, (HALF + 7) * 2);
         }
 
-        // 속박 2단계('locked')일 때는 회색으로 변함!
         ctx.fillStyle = p.bindState === 'locked' ? '#7f8c8d' : p.color;
         ctx.fillRect(p.x - HALF, p.y - HALF, HALF * 2, HALF * 2);
 
-        // 2:2 팀 구분 외곽선 / 기본 흰색 테두리
         ctx.strokeStyle = mode === '2v2' ? (p.team === 1 ? '#ff2a85' : '#00f5d4') : '#fff';
         ctx.lineWidth = 3;
         ctx.strokeRect(p.x - HALF, p.y - HALF, HALF * 2, HALF * 2);
 
-        // 눈동자
         const eyeX = p.x + Math.cos(p.angle) * 6;
         const eyeY = p.y + Math.sin(p.angle) * 6;
         ctx.fillStyle = '#090814';
         ctx.fillRect(eyeX - 5, eyeY - 4, 4, 6);
         ctx.fillRect(eyeX + 2, eyeY - 4, 4, 6);
 
-        // 정교한 무기 그리기
         drawDetailedWeapon(ctx, p, now);
 
-        // 닉네임 표시
         ctx.fillStyle = '#fff';
         ctx.font = '13px DungGeunMo, monospace';
         ctx.textAlign = 'center';
         ctx.fillText(p.nickname, p.x, p.y - 25);
 
-        // 장전 중 표시
         if (p.reloading) {
           ctx.fillStyle = '#fee440';
           ctx.fillText('RELOAD...', p.x, p.y - 40);
         }
 
-        // 속박 UI (캐릭터 위 5초 게이지 바 + 자물쇠)
         if (p.bindState === 'struggle') {
           const remainRatio = Math.max(0, (p.bindEndTime - now) / 5000);
           drawPadlock(ctx, p.x, p.y - 58, false);
-          // 5초 게이지 바
           ctx.fillStyle = '#2b2640';
           ctx.fillRect(p.x - 32, p.y - 46, 64, 8);
           ctx.fillStyle = '#fee440';
@@ -1100,7 +1296,6 @@
         ctx.restore();
       }
 
-      // 내가 속박되었을 때 화면 중앙 경고 자물쇠 표시
       if (myPlayer && !myPlayer.dead && myPlayer.bindState) {
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
@@ -1121,7 +1316,6 @@
         ctx.restore();
       }
 
-      // 마지막 공격 2초 정지 연출 배너
       if (roundEnd) {
         ctx.save();
         ctx.fillStyle = 'rgba(9, 8, 20, 0.65)';
@@ -1133,7 +1327,6 @@
         ctx.restore();
       }
 
-      // 상단 HUD & 하단 HUD 업데이트
       updateTopHud(mode, setNumber, teamScores, players, map.name);
 
       if (myPlayer) {
@@ -1153,6 +1346,15 @@
 
       if (gameOver) {
         document.getElementById('win-text').innerText = `★ ${winnerName} WINS! ★`;
+        if (!isMatchRecorded) {
+          isMatchRecorded = true;
+          const didWin = myPlayer && myPlayer.score >= 2;
+          if (currentUser) {
+            saveMatchResultToSheet(didWin);
+          } else {
+            document.getElementById('win-record-text').innerText = '로그인하면 승/패 전적이 자동 저장됩니다!';
+          }
+        }
         openModal('modal-win');
       }
     });
